@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Teachable Machine Image Model</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+       body{
+    font-family: Arial, sans-serif;
+    text-align:center;
+}
+
+#webcam-container{
+    margin-top:20px;
+    display:flex;
+    justify-content:center;
+}
+
+#image-container{
+    margin-top:20px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+#predictionImage{
+    width:250px;
+    display:none;
+    border:2px solid #333;
+    border-radius:10px;
+    padding:5px;
+}
+
+#label-container{
+    margin-top:20px;
+    font-size:20px;
+    text-align:center;
+}
+    </style>
+</head>
+
+<body>
+<h2>Teachable Machine Image Model</h2>
+<p><strong>Developed by:</strong> Francis Cyla Esparcia</p>
+
+<button onclick="init()">Start</button>
+
+<div id="webcam-container"></div>
+
+<div id="image-container">
+    <img id="predictionImage">
+</div>
+
+<div id="label-container"></div>
+
+<script>
+
+const URL = "https://teachablemachine.withgoogle.com/models/363zFv1u2/";
+
+let model, webcam, labelContainer, maxPredictions;
+
+async function init(){
+
+    try{
+
+        model = await tmImage.load(
+            URL + "model.json",
+            URL + "metadata.json"
+        );
+
+        maxPredictions = model.getTotalClasses();
+
+        webcam = new tmImage.Webcam(300,300,true);
+
+        await webcam.setup();
+        await webcam.play();
+
+        window.requestAnimationFrame(loop);
+
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+
+        labelContainer = document.getElementById("label-container");
+        labelContainer.innerHTML="";
+
+        for(let i=0;i<maxPredictions;i++){
+            labelContainer.appendChild(document.createElement("div"));
+        }
+
+    }catch(error){
+
+        console.error(error);
+        alert("The model could not be loaded.\nOpen F12 > Console to see the error.");
+
+    }
+
+}
+
+async function loop(){
+
+    webcam.update();
+
+    await predict();
+
+    window.requestAnimationFrame(loop);
+
+}
+
+async function predict(){
+
+    const prediction = await model.predict(webcam.canvas);
+
+    let highest = prediction[0];
+
+    for(let i=0;i<prediction.length;i++){
+
+        labelContainer.childNodes[i].innerHTML =
+            prediction[i].className +
+            " : " +
+            (prediction[i].probability*100).toFixed(2)+"%";
+
+        if(prediction[i].probability>highest.probability){
+            highest=prediction[i];
+        }
+
+    }
+
+    const img=document.getElementById("predictionImage");
+
+    switch(highest.className){
+
+        case "Camera":
+            img.src="images/Camera.jpg";
+            img.style.display="block";
+            break;
+
+        case "Flower":
+            img.src="images/Flower.jpg";
+            img.style.display="block";
+            break;
+
+        case "Alarm Clock":
+            img.src="images/Alarm Clock.jpg";
+            img.style.display="block";
+            break;
+
+        default:
+            img.style.display="none";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
